@@ -96,7 +96,7 @@ Press **Sync now** again: nothing changes, because both campuses are already in 
 |---|---|---|
 | Edit | Change a student's address in Campus A, then sync | Campus B has the new address |
 | Conflict | Change the same student's address in A, then in B, then sync | B wins, because its change is newer. The old value is in the sync details |
-| Delete | Delete an enrollment in Campus B, then sync | It is also gone in Campus A |
+| Delete | Delete a **Fall 2025** enrollment in Campus B, then sync (the Fall 2024 one is a planned bad record) | It is also gone in Campus A |
 | Bad data | Open **Problems**, press **Fix** on "Wrong Date", enter `28/02/2004`, then sync | The student is copied to Campus B |
 | Possible duplicate | In **Problems**, press **Two different people** for Rami and Rana, then sync | Both campuses have both students |
 
