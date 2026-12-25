@@ -33,6 +33,16 @@ def semester_choices(current=""):
     return [("", "---------")] + [(name, name) for name in names]
 
 
+def grade_choices(campus, current=None):
+    """The grades of one campus, from the scale saved in field_mapping."""
+    scale = FieldMapping.objects.get(entity="enrollment", transform_rule="grade").params["scale"]
+    grades = [str(float(points)) if campus == "A" else letter for letter, points in scale.items()]
+    choices = [("", "No grade yet")] + [(grade, grade) for grade in grades]
+    if not is_blank(current) and str(current) not in grades:
+        choices.append((str(current), f"{current} (not on the grade scale)"))
+    return choices
+
+
 def campus_model(campus, entity):
     return apps.get_model(APPS[campus], entity)
 
@@ -51,6 +61,15 @@ class RecordForm(forms.ModelForm):
             self.fields["semester"] = forms.ChoiceField(
                 choices=semester_choices(self.instance.semester)
             )
+            if self.instance._state.adding:
+                del self.fields["grade"]  # a student gets the grade later
+            else:
+                self.fields["grade"] = forms.TypedChoiceField(
+                    choices=grade_choices(self.campus, self.instance.grade),
+                    coerce=float if self.campus == "A" else str,
+                    empty_value=None if self.campus == "A" else "",
+                    required=False,
+                )
         if self.entity == "student":
             details = getattr(self.instance, EMBEDDED[self.campus])
             hints = {"phone": "Example: " + ("03-123456" if self.campus == "A" else "+961 3 123456")}

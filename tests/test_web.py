@@ -72,7 +72,7 @@ class WebTests(SyncCase):
 
     def test_semester_is_a_dropdown(self):
         course = a.Course.objects.create(dept=self.dept_a, course_code="CS1", title="T", credits=3)
-        data = {"student": str(self.student_a().pk), "course": str(course.pk), "grade": ""}
+        data = {"student": str(self.student_a().pk), "course": str(course.pk)}
         url = "/campus/A/enrollment/add/"
         semester = f"Fall {timezone.localdate().year}"
         self.assertContains(self.client.get(url), f'<option value="{semester}">')
@@ -82,3 +82,32 @@ class WebTests(SyncCase):
         a.Enrollment.objects.update(semester="Fall 2001")
         self.assertContains(self.client.get(f"/campus/A/enrollment/{old.pk}/"),
                             '<option value="Fall 2001" selected>')
+
+    def test_grade_is_added_later_from_a_dropdown(self):
+        course = a.Course.objects.create(dept=self.dept_a, course_code="CS1", title="T", credits=3)
+        in_a = a.Enrollment.objects.create(student=self.student_a(), course=course, semester="Fall 2026")
+        sync()
+        in_b = b.Enrollment.objects.get()
+        self.assertEqual(in_b.grade, "")
+        for campus in "AB":
+            page = self.client.get(f"/campus/{campus}/enrollment/add/")
+            self.assertNotContains(page, 'name="grade"')
+
+        url_a, url_b = (f"/campus/{c}/enrollment/{r.pk}/" for c, r in (("A", in_a), ("B", in_b)))
+        data = {"student": str(in_a.student_id), "course": str(course.pk), "semester": "Fall 2026"}
+        self.assertContains(self.client.get(url_a), '<option value="" selected>No grade yet')
+        self.assertRedirects(self.client.post(url_a, {**data, "grade": "3.7"}), "/campus/A/enrollment/")
+        sync()
+        self.assertContains(self.client.get(url_b), '<option value="A-" selected>')
+        data_b = {"student": str(in_b.student_id), "course": str(in_b.course_id), "semester": "Fall 2026"}
+        self.client.post(url_b, {**data_b, "grade": "A"})
+        sync()
+        self.assertContains(self.client.get(url_a), '<option value="4.0" selected>')
+        self.client.post(url_a, {**data, "grade": ""})
+        self.assertIsNone(a.Enrollment.objects.get().grade)
+
+        # A wrong old grade is shown, and it cannot be saved again.
+        a.Enrollment.objects.update(grade=3.55)
+        self.assertContains(self.client.get(url_a), "3.55 (not on the grade scale)")
+        response = self.client.post(url_a, {**data, "grade": "3.55"})
+        self.assertContains(response, "This number is not on the grade scale.")
