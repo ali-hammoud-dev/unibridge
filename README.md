@@ -71,8 +71,10 @@ Open <http://127.0.0.1:8000>. To stop the website, press `Ctrl+C` in PowerShell.
 MongoDB starts together with Windows, so you only need this command in the project folder:
 
 ```powershell
-.venv\Scripts\python manage.py runserver
+.\run
 ```
+
+You can also double-click `run.bat`.
 
 To get the newest code first, run `git pull` and then step 3 of the setup again
 (only the `pip install` line).
