@@ -1,0 +1,18 @@
+{% extends "web/base.html" %}
+{% block title %}{% if record %}Edit{% else %}Add{% endif %} {{ entity }} - UniBridge{% endblock %}
+{% block content %}
+<h1>{% if record %}Edit{% else %}Add{% endif %} {{ entity }} in Campus {{ campus }}</h1>
+<form method="post" class="panel record" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}
+  <div class="field">
+    {{ field.label_tag }}
+    {{ field }}
+    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+    {{ field.errors }}
+  </div>
+  {% endfor %}
+  <button>Save</button> <a href="{% url 'record_list' campus entity %}">Cancel</a>
+</form>
+{% endblock %}

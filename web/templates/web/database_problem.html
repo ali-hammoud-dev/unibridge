@@ -1,0 +1,13 @@
+{% extends "web/base.html" %}
+{% block title %}Database problem - UniBridge{% endblock %}
+{% block content %}
+{% if not_ready %}
+<h1>The databases are empty</h1>
+<p>Run this command in the project folder, then refresh this page:</p>
+<pre>.venv\Scripts\python manage.py load_sample_data</pre>
+{% else %}
+<h1>Cannot reach the databases</h1>
+<p>Open Docker Desktop, run this command in the project folder, then refresh this page:</p>
+<pre>docker compose up -d</pre>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+# Two separate MongoDB servers, one for each campus.
+# They only accept connections from this computer (127.0.0.1).
+name: unibridge
+
+services:
+  campus_a:
+    image: mongo:8.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27117:27017"
+    volumes:
+      - campus_a_data:/data/db
+
+  campus_b:
+    image: mongo:8.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27118:27017"
+    volumes:
+      - campus_b_data:/data/db
+
+volumes:
+  campus_a_data:
+  campus_b_data:

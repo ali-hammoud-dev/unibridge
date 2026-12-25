@@ -1,0 +1,28 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}UniBridge{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'web/style.css' %}">
+</head>
+<body>
+  <header>
+    <nav>
+      <a class="brand" href="{% url 'home' %}">UniBridge</a>
+      <a href="{% url 'record_list' 'A' 'student' %}">Campus A</a>
+      <a href="{% url 'record_list' 'B' 'student' %}">Campus B</a>
+      <a href="{% url 'history' %}">Sync history</a>
+      <a href="{% url 'problems' %}">Problems</a>
+      <form method="post" action="{% url 'sync_now' %}" onsubmit="this.querySelector('button').disabled = true">
+        {% csrf_token %}<button>Sync now</button>
+      </form>
+    </nav>
+  </header>
+  <main>
+    {% for message in messages %}<p class="message {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

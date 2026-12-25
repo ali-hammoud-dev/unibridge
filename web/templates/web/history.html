@@ -1,0 +1,22 @@
+{% extends "web/base.html" %}
+{% block title %}Sync history - UniBridge{% endblock %}
+{% block content %}
+<h1>Sync history</h1>
+<div class="scroll">
+<table>
+  <thead><tr><th>Started</th><th>Started by</th><th>Status</th><th class="num">Copied to A</th><th class="num">Copied to B</th><th class="num">Rejected from A</th><th class="num">Rejected from B</th><th class="num">Conflicts</th><th></th></tr></thead>
+  <tbody>
+    {% for run in page %}
+    <tr><td>{{ run.started_at|date:"D j M Y, H:i:s" }}</td><td>{{ run.get_trigger_display }}</td>
+      <td><span class="tag {{ run.status }}">{{ run.get_status_display }}</span></td>
+      <td class="num">{{ run.copied.a }}</td><td class="num">{{ run.copied.b }}</td>
+      <td class="num">{{ run.counts.rejected_a|default:0 }}</td><td class="num">{{ run.counts.rejected_b|default:0 }}</td>
+      <td class="num">{{ run.counts.conflicts|default:0 }}</td>
+      <td class="actions"><a href="{% url 'run_detail' run.pk %}">Details</a></td></tr>
+    {% empty %}<tr><td colspan="9">No syncs yet. Press Sync now to start one.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "web/pages.html" %}
+{% endblock %}

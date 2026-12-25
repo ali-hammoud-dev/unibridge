@@ -1,0 +1,26 @@
+{% extends "web/base.html" %}
+{% block title %}Campus {{ campus }} {{ entity }}s - UniBridge{% endblock %}
+{% block content %}
+<h1>Campus {{ campus }}</h1>
+<p class="tabs">
+  {% for name in entities %}<a href="{% url 'record_list' campus name %}"{% if name == entity %} aria-current="page"{% endif %}>{{ name|capfirst }}s</a>{% endfor %}
+</p>
+<div class="bar">
+  <form method="get"><input type="search" name="q" value="{{ query }}" aria-label="Search {{ entity }}s" placeholder="Search"><button class="plain">Search</button></form>
+  <a class="button" href="{% url 'record_add' campus entity %}">Add {{ entity }}</a>
+</div>
+<div class="scroll">
+<table>
+  <thead><tr>{% for title in titles %}<th>{{ title }}</th>{% endfor %}<th>Last change</th><th></th></tr></thead>
+  <tbody>
+    {% for id, cells, updated_at in rows %}
+    <tr>{% for value in cells %}<td{% if value|stringformat:"s"|length < 18 %} class="short"{% endif %}>{{ value }}</td>{% endfor %}<td class="soft">{{ updated_at|date:"j M Y, H:i" }}</td>
+      <td class="actions"><a href="{% url 'record_edit' campus entity id %}">Edit</a> <a href="{% url 'record_delete' campus entity id %}">Delete</a></td></tr>
+    {% empty %}
+    <tr><td colspan="9">{% if query %}Nothing matches "{{ query }}".{% else %}No {{ entity }}s yet.{% endif %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "web/pages.html" %}
+{% endblock %}

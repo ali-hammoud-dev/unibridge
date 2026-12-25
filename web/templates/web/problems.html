@@ -1,0 +1,39 @@
+{% extends "web/base.html" %}
+{% block title %}Problems - UniBridge{% endblock %}
+{% block content %}
+<h1>Problems</h1>
+<p class="lead">Each sync checks these records again. A fixed record leaves this list after the next sync.</p>
+{% if duplicates %}
+<h2>Possible duplicate students</h2>
+{% for item in duplicates %}
+<section class="panel">
+  <p>{{ item.problem.reason }}</p>
+  <table>
+    <thead><tr><th></th><th>Name</th><th>Birth date</th><th>Email</th></tr></thead>
+    <tbody>
+      <tr><td>Campus A</td><td>{{ item.a|default:"" }}</td><td>{{ item.a.birth_date }}</td><td>{{ item.a.email }}</td></tr>
+      <tr><td>Campus B</td><td>{{ item.b|default:"" }}</td><td>{{ item.b.birth_date }}</td><td>{{ item.b.email }}</td></tr>
+    </tbody>
+  </table>
+  <form method="post" action="{% url 'decide' item.problem.pk %}">{% csrf_token %}
+    <button class="plain" name="answer" value="same">Same person</button>
+    <button class="plain" name="answer" value="different">Two different people</button>
+  </form>
+</section>
+{% endfor %}
+{% endif %}
+<h2>Rejected records</h2>
+<div class="scroll">
+<table>
+  <thead><tr><th>Campus</th><th>Type</th><th>Record</th><th>Field</th><th>Value</th><th>Reason</th><th></th></tr></thead>
+  <tbody>
+    {% for row in rejected %}
+    <tr><td>{{ row.source.campus }}</td><td>{{ row.entity|capfirst }}</td><td>{{ row.label }}</td><td>{{ row.field_name }}</td>
+      <td>{{ row.raw_value|default:"(empty)" }}</td><td>{{ row.reason }}</td>
+      <td class="actions"><a href="{% url 'record_edit' row.source.campus row.entity row.record_id %}">Fix</a></td></tr>
+    {% empty %}<tr><td colspan="7">No rejected records.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

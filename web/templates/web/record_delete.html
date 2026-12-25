@@ -1,0 +1,17 @@
+{% extends "web/base.html" %}
+{% block title %}Delete {{ entity }} - UniBridge{% endblock %}
+{% block content %}
+<h1>Delete {{ entity }} from Campus {{ campus }}</h1>
+<div class="panel">
+  <p><strong>{{ record }}</strong></p>
+  {% if in_use %}
+  <p>You cannot delete this {{ entity }} yet, because other records use it:
+    {% for child, count in in_use %}{{ count }} {{ child }}{{ count|pluralize }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+    Delete or change them first.</p>
+  <a href="{% url 'record_list' campus entity %}">Back to the list</a>
+  {% else %}
+  <p>The next sync will also delete it in the other campus.</p>
+  <form method="post">{% csrf_token %}<button class="danger">Delete</button> <a href="{% url 'record_list' campus entity %}">Cancel</a></form>
+  {% endif %}
+</div>
+{% endblock %}

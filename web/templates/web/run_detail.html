@@ -1,0 +1,37 @@
+{% extends "web/base.html" %}
+{% block title %}Sync details - UniBridge{% endblock %}
+{% block content %}
+<h1>Sync on {{ run.started_at|date:"D j M Y, H:i:s" }}</h1>
+<p class="lead"><span class="tag {{ run.status }}">{{ run.get_status_display }}</span> {{ run.get_trigger_display }} sync. {{ run.message }}</p>
+<section class="panel">
+  <table>
+    <thead><tr><th></th><th class="num">Campus A</th><th class="num">Campus B</th></tr></thead>
+    <tbody>{% for title, a, b in rows %}<tr><td>{{ title }}</td><td class="num">{{ a }}</td><td class="num">{{ b }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p>Duplicate students found and linked: <strong>{{ run.counts.students_linked|default:0 }}</strong>.
+    Possible duplicates to check: <strong>{{ run.counts.to_check|default:0 }}</strong>.
+    {% if run.counts.rejected_a or run.counts.rejected_b or run.counts.to_check %}<a href="{% url 'problems' %}">See open problems</a>{% endif %}</p>
+</section>
+{% if conflicts %}
+<h2>Conflicts</h2>
+<p>Both campuses changed these records. The newest change was kept.</p>
+{% for conflict in conflicts %}
+<section class="panel">
+  <h3>{{ conflict.label }} <span class="soft">({{ conflict.entity }}, Campus {{ conflict.winner }} won)</span></h3>
+  <table>
+    <thead><tr><th>Field</th><th>Old value in Campus {{ conflict.loser }}</th><th>New value</th></tr></thead>
+    <tbody>{% for key, old, new in conflict.values %}<tr><td>{{ key }}</td><td>{{ old }}</td><td>{{ new }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endfor %}
+{% endif %}
+<h2>Changes ({{ run.changes|length }})</h2>
+{% if run.changes %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Change</th><th>Type</th><th>Record</th><th>Copied</th></tr></thead>
+  <tbody>{% for change in run.changes %}<tr><td>{{ change.action|capfirst }}</td><td>{{ change.entity|capfirst }}</td><td>{{ change.label }}</td><td>Campus {{ change.from }} to Campus {{ change.to }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% else %}<p>Nothing needed to change.</p>{% endif %}
+{% endblock %}

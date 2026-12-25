@@ -1,0 +1,25 @@
+{% extends "web/base.html" %}
+{% block content %}
+<h1>Two campuses, one set of records</h1>
+<p class="lead">
+  {% if last_sync %}Last completed sync: <strong>{{ last_sync|date:"D j M Y, H:i" }}</strong>.
+  {% else %}The two databases were not synced yet. Press <strong>Sync now</strong> to start.{% endif %}
+  {% if last_run.status == "failed" %}<span class="tag failed">The newest sync failed</span>{% endif %}
+  {% if open_problems %}<a href="{% url 'problems' %}">{{ open_problems }} open problem{{ open_problems|pluralize }}</a> to check.{% endif %}
+</p>
+<div class="two">
+  {% for item in campuses %}
+  <section class="panel">
+    <h2>Campus {{ item.campus }}</h2>
+    <table>
+      <thead><tr><th>Records</th><th class="num">Count</th></tr></thead>
+      <tbody>
+        {% for entity, count in item.rows %}
+        <tr><td><a href="{% url 'record_list' item.campus entity %}">{{ entity|capfirst }}s</a></td><td class="num">{{ count }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
