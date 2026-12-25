@@ -1,6 +1,7 @@
 """Forms for the records of both campuses. They use the same rules as the sync."""
 from django import forms
 from django.apps import apps
+from django.utils import timezone
 
 from sync.engine import APPS
 from sync.models import FieldMapping
@@ -22,6 +23,16 @@ EMBEDDED = {"A": "profile", "B": "contact"}  # where a student's contact details
 CONTACT_FIELDS = ["phone", "address", "nationality"]
 
 
+def semester_choices(current=""):
+    """Semesters from two years ago to next year, newest first."""
+    year = timezone.localdate().year
+    names = [f"{season} {y}" for y in range(year + 1, year - 3, -1)
+             for season in ("Fall", "Summer", "Spring")]
+    if current and current not in names:
+        names.append(current)  # keep the value of an older record
+    return [("", "---------")] + [(name, name) for name in names]
+
+
 def campus_model(campus, entity):
     return apps.get_model(APPS[campus], entity)
 
@@ -36,6 +47,10 @@ class RecordForm(forms.ModelForm):
                 field.queryset = field.queryset.filter(is_deleted=False)
         if "dept" in self.fields:
             self.fields["dept"].required = True
+        if self.entity == "enrollment":
+            self.fields["semester"] = forms.ChoiceField(
+                choices=semester_choices(self.instance.semester)
+            )
         if self.entity == "student":
             details = getattr(self.instance, EMBEDDED[self.campus])
             hints = {"phone": "Example: " + ("03-123456" if self.campus == "A" else "+961 3 123456")}

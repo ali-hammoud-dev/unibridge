@@ -1,5 +1,6 @@
 from unittest import mock
 
+from django.utils import timezone
 from pymongo.errors import ConnectionFailure
 
 from campus_a import models as a
@@ -68,3 +69,16 @@ class WebTests(SyncCase):
         with mock.patch("web.views.save_first_settings", side_effect=ConnectionFailure("stopped")):
             response = self.client.get("/")
         self.assertContains(response, "Start-Service MongoDB", status_code=503)
+
+    def test_semester_is_a_dropdown(self):
+        course = a.Course.objects.create(dept=self.dept_a, course_code="CS1", title="T", credits=3)
+        data = {"student": str(self.student_a().pk), "course": str(course.pk), "grade": ""}
+        url = "/campus/A/enrollment/add/"
+        semester = f"Fall {timezone.localdate().year}"
+        self.assertContains(self.client.get(url), f'<option value="{semester}">')
+        self.assertContains(self.client.post(url, {**data, "semester": "fall 26"}), "not one of the available")
+        self.assertRedirects(self.client.post(url, {**data, "semester": semester}), "/campus/A/enrollment/")
+        old = a.Enrollment.objects.get()
+        a.Enrollment.objects.update(semester="Fall 2001")
+        self.assertContains(self.client.get(f"/campus/A/enrollment/{old.pk}/"),
+                            '<option value="Fall 2001" selected>')
