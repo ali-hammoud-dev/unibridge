@@ -7,7 +7,7 @@
 <pre>.venv\Scripts\python manage.py load_sample_data</pre>
 {% else %}
 <h1>Cannot reach the databases</h1>
-<p>Open Docker Desktop, run this command in the project folder, then refresh this page:</p>
-<pre>docker compose up -d</pre>
+<p>MongoDB is not running. Open PowerShell as administrator, run this command, then refresh this page:</p>
+<pre>Start-Service MongoDB</pre>
 {% endif %}
 {% endblock %}

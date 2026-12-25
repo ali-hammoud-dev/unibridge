@@ -67,4 +67,4 @@ class WebTests(SyncCase):
     def test_clear_page_when_a_database_is_stopped(self):
         with mock.patch("web.views.save_first_settings", side_effect=ConnectionFailure("stopped")):
             response = self.client.get("/")
-        self.assertContains(response, "docker compose up -d", status_code=503)
+        self.assertContains(response, "Start-Service MongoDB", status_code=503)

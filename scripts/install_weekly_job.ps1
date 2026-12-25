@@ -11,4 +11,4 @@ $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatt
 
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
 Write-Host "Done. '$taskName' will run every Sunday at 02:00."
-Write-Host "Docker Desktop must be running at that time."
+Write-Host "MongoDB must be running at that time."

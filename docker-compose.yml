@@ -1,3 +1,4 @@
+# Optional: use this only if you do not want to install MongoDB. See README.md.
 # Two separate MongoDB servers, one for each campus.
 # They only accept connections from this computer (127.0.0.1).
 name: unibridge

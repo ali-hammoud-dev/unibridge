@@ -22,7 +22,8 @@ You need to do this only once.
 
 - [Git](https://git-scm.com/downloads)
 - [Python 3.12 or 3.13](https://www.python.org/downloads/). In the installer, tick **Add python.exe to PATH**.
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/). Open it and wait until it says that the engine is running.
+- [MongoDB Community Server](https://www.mongodb.com/try/download/community) (Windows, `msi` package).
+  In the installer, choose **Complete** and keep **Install MongoD as a Service** ticked.
 
 ### 2. Get the code
 
@@ -42,14 +43,14 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-### 4. Start the two databases
+### 4. Check that MongoDB is running
 
 ```powershell
-docker compose up -d
+Get-Service MongoDB
 ```
 
-The first time, Docker downloads MongoDB, so it can take a few minutes. Check the result
-with `docker compose ps`. You should see `campus_a` and `campus_b`.
+The status should be `Running`. If it is `Stopped`, open PowerShell as administrator and run
+`Start-Service MongoDB`. One MongoDB program holds both databases, `campus_a` and `campus_b`.
 
 ### 5. Load the sample data
 
@@ -67,9 +68,11 @@ Open <http://127.0.0.1:8000>. To stop the website, press `Ctrl+C` in PowerShell.
 
 ### Next time
 
-1. Open Docker Desktop.
-2. Run `docker compose up -d`
-3. Run `.venv\Scripts\python manage.py runserver`
+MongoDB starts together with Windows, so you only need this command in the project folder:
+
+```powershell
+.venv\Scripts\python manage.py runserver
+```
 
 To get the newest code first, run `git pull` and then step 3 of the setup again
 (only the `pip install` line).
@@ -142,7 +145,7 @@ Start-ScheduledTask -TaskName "UniBridge weekly sync"
 ```
 
 After a few seconds, **Sync history** shows a new "Weekly" sync. The output is saved in
-`logs\weekly_sync.log`. Docker Desktop must be running when the task starts.
+`logs\weekly_sync.log`. MongoDB must be running when the task starts.
 
 Only one person needs this task, and only on their own computer. To remove it:
 
@@ -187,12 +190,18 @@ Campus A also has `source_system`, `field_mapping`, `sync_run`, `data_quality_er
 
 | Problem | Fix |
 |---|---|
-| `Cannot use the databases` | Open Docker Desktop, then run `docker compose up -d` |
-| `port is already allocated` | Another program uses port 27117 or 27118. Change the port in `docker-compose.yml` and in `.env` (copy `.env.example`) |
+| `Cannot use the databases` | Open PowerShell as administrator and run `Start-Service MongoDB` |
 | `python` is not found | Install Python again and tick **Add python.exe to PATH**, then open a new PowerShell |
 | Port 8000 is busy | Run `.venv\Scripts\python manage.py runserver 8001` |
 
 There is no login, so the website only works on your own computer. Do not put it online as it is.
 
 You can look inside the databases with [MongoDB Compass](https://www.mongodb.com/products/tools/compass):
-`mongodb://127.0.0.1:27117` for Campus A and `mongodb://127.0.0.1:27118` for Campus B.
+connect to `mongodb://127.0.0.1:27017` and open `campus_a` or `campus_b`.
+
+## Optional: use Docker instead
+
+Use this only if you do not want to install MongoDB. Docker then runs two separate MongoDB servers.
+
+1. Copy `.env.example` to `.env`. In `.env`, change the port to `27117` for Campus A and `27118` for Campus B.
+2. Run `docker compose up -d`

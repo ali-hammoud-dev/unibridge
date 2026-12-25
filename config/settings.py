@@ -1,4 +1,4 @@
-"""Settings for UniBridge. The defaults work with docker-compose.yml."""
+"""Settings for UniBridge. The defaults use MongoDB installed on this computer."""
 import os
 from pathlib import Path
 
@@ -66,10 +66,10 @@ def mongo_database(uri_key, default_uri, name_key, default_name):
 # "default" is Campus A. It also holds the five sync control collections.
 DATABASES = {
     "default": mongo_database(
-        "CAMPUS_A_URI", "mongodb://127.0.0.1:27117", "CAMPUS_A_DB", "campus_a"
+        "CAMPUS_A_URI", "mongodb://127.0.0.1:27017", "CAMPUS_A_DB", "campus_a"
     ),
     "campus_b": mongo_database(
-        "CAMPUS_B_URI", "mongodb://127.0.0.1:27118", "CAMPUS_B_DB", "campus_b"
+        "CAMPUS_B_URI", "mongodb://127.0.0.1:27017", "CAMPUS_B_DB", "campus_b"
     ),
 }
 DATABASE_ROUTERS = ["config.routers.CampusRouter"]

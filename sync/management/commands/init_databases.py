@@ -14,7 +14,8 @@ class Command(BaseCommand):
                 call_command("migrate", database=alias, verbosity=0)
         except PyMongoError as exc:
             raise CommandError(
-                "Cannot use the databases. Is Docker running? Try: docker compose up -d\n"
+                "Cannot use the databases. Is MongoDB running? On Windows, open PowerShell "
+                "as administrator and run: Start-Service MongoDB\n"
                 f"Details: {str(exc)[:300]}"
             )
         save_first_settings()
