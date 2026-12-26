@@ -83,7 +83,8 @@ To get the newest code first, run `git pull` and then step 3 of the setup again
 
 ### First sync
 
-Before the first sync, Campus A has 34 students and Campus B has 28. Press **Sync now**.
+Before the first sync, Campus A has 34 students and Campus B has 28. Press **Preview sync** to see
+what would be added, updated, deleted and rejected. The preview saves nothing. Then press **Sync now**.
 You should see:
 
 | | Campus A | Campus B |
@@ -104,6 +105,34 @@ Press **Sync now** again: nothing changes, because both campuses are already in 
 | Delete | Delete a **Fall 2025** enrollment in Campus B, then sync (the Fall 2024 one is a planned bad record) | It is also gone in Campus A |
 | Bad data | Open **Problems**, press **Fix** on "Wrong Date", enter `28/02/2004`, then sync | The student is copied to Campus B |
 | Possible duplicate | In **Problems**, press **Two different people** for Rami and Rana, then sync | Both campuses have both students |
+
+### Dashboard
+
+Open **Dashboard** in the menu. It has three charts: active records per campus, open problems by
+type, and the changes made by each of the last 15 syncs. Press **Show as a table** under a chart to
+see its numbers. The chart library ([Chart.js](https://www.chartjs.org)) is saved in
+`web/static/web/vendor`, so the page also works without internet.
+
+### Export to CSV and Excel
+
+- **Students and enrollments:** open the list of a campus and press **CSV** or **Excel**. The file has
+  all active records, also when you searched for something.
+- **Sync reports:** press **CSV** or **Excel** in **Sync history** (one row per sync), or in the
+  details of one sync (its changes and conflicts).
+
+A text that starts with `=`, `+`, `-` or `@` could run as a formula in a spreadsheet. In CSV files,
+such a text gets a `'` in front, so a Campus B phone looks like `'+961 3 123456`. In Excel files,
+it is saved as text and does not change.
+
+### Transcript and GPA
+
+In the student list of a campus, press **Transcript**. It shows the courses of both campuses, if the
+sync linked the student. Press **Download PDF** to save it.
+
+- An enrollment that is in both campuses is counted once. If the two copies are different, the newest is used.
+- Letter grades of Campus B become points with the grade scale in `field_mapping` (`A-` is `3.7`).
+- GPA = sum of (points x credits) / sum of credits. Courses without a valid grade do not count.
+- A course that was taken again in another semester counts both times.
 
 ### Automatic tests
 

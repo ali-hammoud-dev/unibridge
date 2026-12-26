@@ -7,7 +7,10 @@
 </p>
 <div class="bar">
   <form method="get"><input type="search" name="q" value="{{ query }}" aria-label="Search {{ entity }}s" placeholder="Search"><button class="plain">Search</button></form>
-  <a class="button" href="{% url 'record_add' campus entity %}">Add {{ entity }}</a>
+  <div>
+    {% if can_export %}<span class="export">Export all: <a href="{% url 'export_records' campus entity 'csv' %}">CSV</a> <a href="{% url 'export_records' campus entity 'xlsx' %}">Excel</a></span>{% endif %}
+    <a class="button" href="{% url 'record_add' campus entity %}">Add {{ entity }}</a>
+  </div>
 </div>
 <div class="scroll">
 <table>
@@ -15,7 +18,7 @@
   <tbody>
     {% for id, cells, updated_at in rows %}
     <tr>{% for value in cells %}<td{% if value|stringformat:"s"|length < 18 %} class="short"{% endif %}>{{ value }}</td>{% endfor %}<td class="soft">{{ updated_at|date:"j M Y, H:i" }}</td>
-      <td class="actions"><a href="{% url 'record_edit' campus entity id %}">Edit</a> <a href="{% url 'record_delete' campus entity id %}">Delete</a></td></tr>
+      <td class="actions">{% if entity == "student" %}<a href="{% url 'transcript' campus id %}">Transcript</a> {% endif %}<a href="{% url 'record_edit' campus entity id %}">Edit</a> <a href="{% url 'record_delete' campus entity id %}">Delete</a></td></tr>
     {% empty %}
     <tr><td colspan="9">{% if query %}Nothing matches "{{ query }}".{% else %}No {{ entity }}s yet.{% endif %}</td></tr>
     {% endfor %}

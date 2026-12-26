@@ -53,3 +53,12 @@ input, select { font: inherit; padding: 7px 10px; border: 1px solid #8494a3; bor
 .tag { display: inline-block; padding: 1px 9px; border-radius: 4px; border: 1px solid var(--soft); font-size: 14px; }
 .tag.completed { color: var(--green); border-color: var(--green); }
 .tag.failed { color: var(--red); border-color: var(--red); }
+.chart { position: relative; height: 280px; margin: 12px 0; }
+.panel > h2 + .soft { margin: 0; }
+summary { color: var(--navy); cursor: pointer; }
+details .scroll { margin-top: 10px; }
+nav .button { border-color: #fff; margin-right: 6px; }
+nav .button:hover { text-decoration: none; }
+.panel p + form { margin-top: 14px; }
+.export a { margin-left: 6px; }
+.bar .export { margin-right: 14px; }

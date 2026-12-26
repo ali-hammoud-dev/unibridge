@@ -11,12 +11,13 @@
   <header>
     <nav>
       <a class="brand" href="{% url 'home' %}">UniBridge</a>
+      <a href="{% url 'dashboard' %}">Dashboard</a>
       <a href="{% url 'record_list' 'A' 'student' %}">Campus A</a>
       <a href="{% url 'record_list' 'B' 'student' %}">Campus B</a>
       <a href="{% url 'history' %}">Sync history</a>
       <a href="{% url 'problems' %}">Problems</a>
       <form method="post" action="{% url 'sync_now' %}" onsubmit="this.querySelector('button').disabled = true">
-        {% csrf_token %}<button>Sync now</button>
+        {% csrf_token %}<a class="button" href="{% url 'sync_preview' %}">Preview sync</a> <button>Sync now</button>
       </form>
     </nav>
   </header>

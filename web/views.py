@@ -4,8 +4,9 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import DatabaseError, IntegrityError
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
@@ -13,7 +14,13 @@ from sync.engine import APPS, ENTITIES, SyncAlreadyRunning, SyncEngine
 from sync.mappings import save_first_settings
 from sync.models import DataQualityError, RecordLink, SourceSystem, SyncRun
 
+from .dashboard import active_records, open_problems, sync_changes, table_rows
+from .exports import (
+    EXPORT_COLUMNS, TYPES, cell, csv_bytes, file_response, history_sheet, record_sheet, run_sheets,
+    run_table, xlsx_bytes,
+)
 from .forms import campus_model, record_form_class
+from .transcripts import build_transcript, transcript_pdf
 
 # (column title, field) for each list page
 COLUMNS = {
@@ -62,14 +69,6 @@ def object_id(text):
         raise Http404("This record does not exist.") from None
 
 
-def cell(record, path):
-    for part in path.split("."):
-        record = getattr(record, part, None)
-        if record is None:
-            return ""
-    return record
-
-
 # -------------------------------------------------------------------- sync
 
 
@@ -88,6 +87,60 @@ def home(request):
         "last_sync": SourceSystem.objects.get(campus="A").last_sync_at,
         "last_run": SyncRun.objects.first(),
         "open_problems": DataQualityError.objects.filter(status="open").count(),
+    })
+
+
+def dashboard(request):
+    save_first_settings()
+    charts = [
+        {"name": "records", "title": "Active records per campus", "first_column": "Records",
+         "note": "Records in each campus database now.", "data": active_records()},
+        {"name": "problems", "title": "Open problems by type", "first_column": "Type",
+         "note": "Found by the last sync. A record with two wrong fields counts as two problems.",
+         "data": open_problems(), "empty": "No open problems."},
+        {"name": "changes", "title": "Changes per sync", "first_column": "Sync",
+         "note": "Records changed in both campuses by each of the last syncs, oldest first.",
+         "data": sync_changes(), "empty": "No syncs yet. Press Sync now to start one."},
+    ]
+    for chart in charts:
+        chart["data_id"] = f"{chart['name']}-data"
+        chart["rows"] = table_rows(chart["data"])
+    return render(request, "web/dashboard.html", {"charts": charts})
+
+
+def count_rows(counts):
+    """(title, Campus A, Campus B) for the table with the results of a sync."""
+    return [
+        (title, counts.get(f"{key}_a", 0), counts.get(f"{key}_b", 0))
+        for title, key in [("Records read", "read"), ("New records added", "new_in"),
+                           ("Records updated", "updated_in"), ("Records deleted", "deleted_in"),
+                           ("Records rejected", "rejected")]
+    ]
+
+
+def with_values(conflicts):
+    """Add (field, old value, new value) rows to each conflict."""
+    return [
+        {**conflict, "values": [(key, old, conflict["new_values"].get(key, ""))
+                                for key, old in conflict["old_values"].items()]}
+        for conflict in conflicts
+    ]
+
+
+def sync_preview(request):
+    """Show what a sync would do. The dry run of the engine saves nothing."""
+    engine = SyncEngine(dry_run=True).run()
+    return render(request, "web/preview.html", {
+        "counts": engine.counts,
+        "rows": count_rows(engine.counts),
+        "groups": [(title, [change for change in engine.changes if change["action"] == action])
+                   for title, action in [("Would be added", "new"), ("Would be updated", "updated"),
+                                         ("Would be deleted", "deleted")]],
+        # One record can have several wrong fields, so count records and not rows.
+        "rejected_count": engine.counts["rejected_a"] + engine.counts["rejected_b"],
+        "rejected": [p for p in engine.problems if p["error_type"] == "rejected"],
+        "duplicates": [p for p in engine.problems if p["error_type"] == "possible_duplicate"],
+        "conflicts": with_values(engine.conflicts),
     })
 
 
@@ -117,19 +170,9 @@ def history(request):
 
 def run_detail(request, run_id):
     run = get_object_or_404(SyncRun, pk=object_id(run_id))
-    count = run.counts.get
-    rows = [
-        (title, count(f"{key}_a", 0), count(f"{key}_b", 0))
-        for title, key in [("Records read", "read"), ("New records added", "new_in"),
-                           ("Records updated", "updated_in"), ("Records deleted", "deleted_in"),
-                           ("Records rejected", "rejected")]
-    ]
-    conflicts = [
-        {**conflict, "values": [(key, old, conflict["new_values"].get(key, ""))
-                                for key, old in conflict["old_values"].items()]}
-        for conflict in run.conflicts
-    ]
-    return render(request, "web/run_detail.html", {"run": run, "rows": rows, "conflicts": conflicts})
+    return render(request, "web/run_detail.html", {
+        "run": run, "rows": count_rows(run.counts), "conflicts": with_values(run.conflicts),
+    })
 
 
 def problems(request):
@@ -171,6 +214,54 @@ def decide(request, problem_id):
     return redirect("problems")
 
 
+# ------------------------------------------------------------------ export
+
+
+def export_records(request, campus, entity, extension):
+    sheet = record_sheet(campus, entity)
+    data = csv_bytes(sheet) if extension == "csv" else xlsx_bytes([sheet])
+    return file_response(data, f"campus_{campus.lower()}_{entity}s", extension)
+
+
+def export_history(request, extension):
+    if extension not in TYPES:
+        raise Http404("This file type does not exist.")
+    sheet = history_sheet()
+    data = csv_bytes(sheet) if extension == "csv" else xlsx_bytes([sheet])
+    return file_response(data, "sync_history", extension)
+
+
+def export_run(request, run_id, extension):
+    if extension not in TYPES:
+        raise Http404("This file type does not exist.")
+    run = get_object_or_404(SyncRun, pk=object_id(run_id))
+    data = csv_bytes(run_table(run)) if extension == "csv" else xlsx_bytes(run_sheets(run))
+    return file_response(data, f"sync_report_{timezone.localtime(run.started_at):%Y%m%d_%H%M%S}", extension)
+
+
+# -------------------------------------------------------------- transcript
+
+
+def student_transcript(campus, record_id):
+    save_first_settings()  # the grade scale is in field_mapping
+    student = get_object_or_404(campus_model(campus, "student"), pk=object_id(record_id), is_deleted=False)
+    return build_transcript(campus, student)
+
+
+def transcript(request, campus, record_id):
+    return render(request, "web/transcript.html", {
+        "campus": campus, "record_id": record_id, "t": student_transcript(campus, record_id),
+    })
+
+
+def transcript_download(request, campus, record_id):
+    data = transcript_pdf(student_transcript(campus, record_id))
+    return HttpResponse(data, content_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="transcript_{record_id}.pdf"',
+        "Cache-Control": "no-store",
+    })
+
+
 # ----------------------------------------------------------------- records
 
 
@@ -188,7 +279,8 @@ def record_list(request, campus, entity):
     page = Paginator(records, 25).get_page(request.GET.get("page"))
     columns = COLUMNS[campus, entity]
     return render(request, "web/record_list.html", {
-        "campus": campus, "entity": entity, "entities": ENTITIES, "query": query, "page": page,
+        "campus": campus, "entity": entity, "entities": ENTITIES, "can_export": (campus, entity) in EXPORT_COLUMNS,
+        "query": query, "page": page,
         "titles": [title for title, _ in columns],
         "rows": [(str(record.pk), [cell(record, path) for _, path in columns], record.updated_at)
                  for record in page],

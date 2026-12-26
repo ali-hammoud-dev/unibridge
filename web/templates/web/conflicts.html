@@ -1,0 +1,9 @@
+{% for conflict in conflicts %}
+<section class="panel">
+  <h3>{{ conflict.label }} <span class="soft">({{ conflict.entity }}, Campus {{ conflict.winner }} won)</span></h3>
+  <table>
+    <thead><tr><th>Field</th><th>Old value in Campus {{ conflict.loser }}</th><th>New value</th></tr></thead>
+    <tbody>{% for key, old, new in conflict.values %}<tr><td>{{ key }}</td><td>{{ old }}</td><td>{{ new }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endfor %}

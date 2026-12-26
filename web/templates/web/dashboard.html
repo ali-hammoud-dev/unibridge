@@ -1,0 +1,28 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% block title %}Dashboard - UniBridge{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p class="lead">Deleted records are not counted.</p>
+{% for chart in charts %}
+<section class="panel">
+  <h2>{{ chart.title }}</h2>
+  <p class="soft">{{ chart.note }}</p>
+  {% if chart.rows %}
+  <div class="chart"><canvas id="{{ chart.name }}-chart" role="img" aria-label="{{ chart.title }}. The numbers are in the table below."></canvas></div>
+  {{ chart.data|json_script:chart.data_id }}
+  <details>
+    <summary>Show as a table</summary>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>{{ chart.first_column }}</th>{% for series in chart.data.series %}<th class="num">{{ series.name }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for label, values in chart.rows %}<tr><td>{{ label }}</td>{% for value in values %}<td class="num">{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+    </div>
+  </details>
+  {% else %}<p>{{ chart.empty }}</p>{% endif %}
+</section>
+{% endfor %}
+<script src="{% static 'web/vendor/chart-4.6.4.umd.min.js' %}"></script>
+<script src="{% static 'web/dashboard.js' %}"></script>
+{% endblock %}
