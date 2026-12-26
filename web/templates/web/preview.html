@@ -1,0 +1,54 @@
+{% extends "web/base.html" %}
+{% block title %}Preview sync - UniBridge{% endblock %}
+{% block content %}
+<h1>Preview sync</h1>
+<p class="lead">This is what a sync would do now. <strong>Nothing was saved.</strong></p>
+<section class="panel">
+  <table>
+    <thead><tr><th></th><th class="num">Campus A</th><th class="num">Campus B</th></tr></thead>
+    <tbody>{% for title, a, b in rows %}<tr><td>{{ title }}</td><td class="num">{{ a }}</td><td class="num">{{ b }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p>Duplicate students that would be linked: <strong>{{ counts.students_linked }}</strong>.
+    Possible duplicates to check: <strong>{{ counts.to_check }}</strong>.</p>
+  <p class="soft">The real sync can reject a few more records, if another record already uses the same value (for example, the same email).</p>
+  <form method="post" action="{% url 'sync_now' %}" onsubmit="this.querySelector('button').disabled = true">
+    {% csrf_token %}<button>Sync now</button> <a href="{% url 'home' %}">Cancel</a>
+  </form>
+</section>
+{% for title, changes in groups %}
+<h2>{{ title }} ({{ changes|length }})</h2>
+{% if changes %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Type</th><th>Record</th><th>Copied</th></tr></thead>
+  <tbody>{% for change in changes %}<tr><td>{{ change.entity|capfirst }}</td><td>{{ change.label }}</td><td>Campus {{ change.from }} to Campus {{ change.to }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% else %}<p>None.</p>{% endif %}
+{% endfor %}
+<h2>Would be rejected ({{ rejected_count }})</h2>
+{% if rejected %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Campus</th><th>Type</th><th>Record</th><th>Field</th><th>Value</th><th>Reason</th><th></th></tr></thead>
+  <tbody>
+    {% for row in rejected %}
+    <tr><td>{{ row.side }}</td><td>{{ row.entity|capfirst }}</td><td>{{ row.label }}</td><td>{{ row.field_name }}</td>
+      <td>{{ row.raw_value|default:"(empty)" }}</td><td>{{ row.reason }}</td>
+      <td class="actions"><a href="{% url 'record_edit' row.side row.entity row.record_id %}">Fix</a></td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p>None.</p>{% endif %}
+{% if duplicates %}
+<h2>Possible duplicate students ({{ duplicates|length }})</h2>
+<p>These students are not copied until a person decides. After the sync, they are in <a href="{% url 'problems' %}">Problems</a>.</p>
+<ul>{% for row in duplicates %}<li><strong>{{ row.label }}</strong>: {{ row.reason }}</li>{% endfor %}</ul>
+{% endif %}
+{% if conflicts %}
+<h2>Conflicts ({{ conflicts|length }})</h2>
+<p>Both campuses changed these records. The newest change would be kept.</p>
+{% include "web/conflicts.html" %}
+{% endif %}
+{% endblock %}

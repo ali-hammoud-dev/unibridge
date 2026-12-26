@@ -2,6 +2,7 @@
 {% block title %}Sync history - UniBridge{% endblock %}
 {% block content %}
 <h1>Sync history</h1>
+<p class="lead export">Export all: <a href="{% url 'export_history' 'csv' %}">CSV</a> <a href="{% url 'export_history' 'xlsx' %}">Excel</a></p>
 <div class="scroll">
 <table>
   <thead><tr><th>Started</th><th>Started by</th><th>Status</th><th class="num">Copied to A</th><th class="num">Copied to B</th><th class="num">Rejected from A</th><th class="num">Rejected from B</th><th class="num">Conflicts</th><th></th></tr></thead>

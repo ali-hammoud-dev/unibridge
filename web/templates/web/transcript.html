@@ -1,0 +1,28 @@
+{% extends "web/base.html" %}
+{% block title %}Transcript - UniBridge{% endblock %}
+{% block content %}
+<div class="bar">
+  <h1>Transcript of {{ t.name }}</h1>
+  <a class="button" href="{% url 'transcript_pdf' campus record_id %}">Download PDF</a>
+</div>
+<p class="lead">Student in {{ t.campuses }}. Email: {{ t.email }}. Birth date: {{ t.birth_date }}.</p>
+<section class="panel">
+  <h2>GPA: {% if t.gpa is None %}no grades yet{% else %}{{ t.gpa }}{% endif %}</h2>
+  <p>Credits with a grade: <strong>{{ t.graded_credits }}</strong> of <strong>{{ t.all_credits }}</strong>.
+    {% if t.skipped %}{{ t.skipped }} course{{ t.skipped|pluralize }} without a valid grade {{ t.skipped|pluralize:"does,do" }} not count.{% endif %}</p>
+</section>
+<div class="scroll">
+<table>
+  <thead><tr><th>Semester</th><th>Course</th><th>Title</th><th>Campus</th><th class="num">Credits</th><th>Grade</th><th class="num">Points</th></tr></thead>
+  <tbody>
+    {% for row in t.rows %}
+    <tr><td>{{ row.semester }}</td><td>{{ row.code }}</td><td>{{ row.title }}</td><td>{{ row.campus }}</td><td class="num">{{ row.credits }}</td>
+      <td>{{ row.letter }}{% if row.note %} <span class="soft">{{ row.note }}</span>{% endif %}</td><td class="num">{{ row.points|default_if_none:"" }}</td></tr>
+    {% empty %}<tr><td colspan="7">No courses yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="soft">A + B means that both campuses have this enrollment. It is counted once.</p>
+<p><a href="{% url 'record_list' campus 'student' %}">Back to the students</a></p>
+{% endblock %}
